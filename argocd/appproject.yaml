@@ -1,0 +1,18 @@
+# Least privilege: this project can only deploy the Jenkins chart and this repository,
+# and only into the 'jenkins' namespace of the local cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ci-tools
+  namespace: argocd
+spec:
+  description: CI tooling (Jenkins)
+  sourceRepos:
+    - https://charts.jenkins.io
+    - https://github.com/JurosL/jenkins-k8s.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: jenkins
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace

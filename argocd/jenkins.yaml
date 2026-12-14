@@ -1,0 +1,42 @@
+# Multi-source Application: the chart comes from the official Helm repository,
+# the values come from this Git repository (single source of truth).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: jenkins
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io # deleting the Application removes its resources
+spec:
+  project: ci-tools
+  sources:
+    - repoURL: https://charts.jenkins.io
+      chart: jenkins
+      targetRevision: 5.15.10 # pinned chart version: upgrades go through a pull request
+      helm:
+        releaseName: jenkins
+        valueFiles:
+          - $values/helm/values.yaml
+    - repoURL: https://github.com/JurosL/jenkins-k8s.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: jenkins
+  syncPolicy:
+    automated:
+      prune: true    # resources removed from Git are removed from the cluster
+      selfHeal: true # manual drift is reverted
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/enforce-version: latest
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
