@@ -36,7 +36,8 @@ jobs:
           sudo mv kubeconform /usr/local/bin/
 
       - name: Chart version is the same in CI and Argo CD
-        run: grep -q "targetRevision: ${CHART_VERSION}" argocd/jenkins.yaml
+        run: |
+          grep -q "targetRevision: ${CHART_VERSION}" argocd/jenkins.yaml
 
       - name: Validate raw manifests (kustomize)
         run: kubectl kustomize manifests/ | kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" -
