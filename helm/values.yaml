@@ -1,0 +1,41 @@
+# Values for the official chart jenkins/jenkins (version pinned in argocd/jenkins.yaml).
+# Only what differs from the chart defaults is set here: the defaults already run
+# as non-root, with a read-only root filesystem, dropped capabilities and seccomp.
+controller:
+  image:
+    tag: "2.580.3-lts-jdk21" # pinned LTS, same as manifests/
+    pullPolicy: IfNotPresent
+
+  # Admin credentials are never committed: they come from a Secret created out of Git
+  # (see README). Next step: Sealed Secrets or External Secrets Operator.
+  admin:
+    createSecret: false
+    existingSecret: jenkins-admin
+    userKey: jenkins-admin-user
+    passwordKey: jenkins-admin-password
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      memory: 2Gi
+
+  javaOpts: "-XX:MaxRAMPercentage=75.0"
+
+  serviceType: ClusterIP
+
+  # Jenkins Configuration as Code: the controller configuration lives in Git.
+  JCasC:
+    configScripts:
+      welcome-message: |
+        jenkins:
+          systemMessage: "Managed as code: Helm + JCasC, deployed by Argo CD. Manual changes will be overwritten."
+
+  # The chart's test hook pods set no securityContext and are rejected by the
+  # "restricted" Pod Security level of the namespace: they are not rendered.
+  testEnabled: false
+
+persistence:
+  enabled: true
+  size: 8Gi
